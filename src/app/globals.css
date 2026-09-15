@@ -24,3 +24,20 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+.desktop-navigation {
+  display: block;
+}
+
+.mobile-navigation-wrapper {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .desktop-navigation {
+    display: none;
+  }
+
+  .mobile-navigation-wrapper {
+    display: block;
+  }
+}
