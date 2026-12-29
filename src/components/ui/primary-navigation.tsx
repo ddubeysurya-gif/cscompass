@@ -20,6 +20,15 @@ export function PrimaryNavigation() {
           )),
         )}
 
+                <li>
+          <Link
+            href="/login"
+            className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2"
+          >
+            Login
+          </Link>
+        </li>
+
         <li>
           <Link
             href="/register"

@@ -63,13 +63,23 @@ export function MobileNavigation() {
               )}
             </ul>
 
+            
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="mt-3 block rounded-xl border border-slate-300 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2"
+            >
+              Login
+            </Link>
+
             <Link
               href="/register"
               onClick={() => setOpen(false)}
-              className="mt-3 block rounded-xl bg-blue-700 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2"
+              className="mt-2 block rounded-xl bg-blue-700 px-4 py-3 text-center text-sm font-semibold text-white transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2"
             >
               Create Student Account
             </Link>
+
 
             <Link
               href="/search"
