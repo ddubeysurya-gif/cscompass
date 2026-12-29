@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 
-import { BrandLink } from "@/components/ui/brand-link";
-import { MobileNavigation } from "@/components/ui/mobile-navigation";
-import { PrimaryNavigation } from "@/components/ui/primary-navigation";
-import { SearchEntry } from "@/components/ui/search-entry";
+import { SiteHeader } from "@/components/ui/site-header";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { SkipToContent } from "@/components/ui/skip-to-content";
 
@@ -21,24 +18,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="min-h-screen">
         <SkipToContent />
 
-        <header>
-          <div>
-            <BrandLink />
-
-            <div className="desktop-navigation">
-              <PrimaryNavigation />
-            </div>
-
-            <SearchEntry />
-
-            <div className="mobile-navigation-wrapper">
-              <MobileNavigation />
-            </div>
-          </div>
-        </header>
+        <SiteHeader />
 
         <main id="main-content">{children}</main>
 

@@ -37,4 +37,13 @@ export const primaryNavigation: NavigationGroup[] = [
       },
     ],
   },
+    {
+    label: "Daily 5",
+    items: [
+      {
+        label: "Daily 5",
+        href: "/daily-5",
+      },
+    ],
+  },
 ];

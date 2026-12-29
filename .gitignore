@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# PYQ PDFs are hosted externally on Cloudflare R2
+/public/assets/pyq/papers/**/*.pdf
