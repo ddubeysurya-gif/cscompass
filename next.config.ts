@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
         destination: "/subjects/database-management-systems",
         permanent: true,
       },
+      {
+        source: "/index.html",
+        destination: "/",
+        permanent: true,
+      },
+      {
+        source: "/explore-syllabus.html",
+        destination: "/explore",
+        permanent: true,
+      },
     ];
   },
 };
