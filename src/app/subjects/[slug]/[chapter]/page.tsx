@@ -1,5 +1,5 @@
 import Link from "next/link";
-
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -58,6 +58,32 @@ export function generateStaticParams() {
   });
 }
 
+export async function generateMetadata({
+  params,
+}: ChapterPageProps): Promise<Metadata> {
+  const { slug, chapter: chapterParam } = await params;
+
+  const subject = getSubjectBySlug(slug);
+
+  if (!subject) {
+    return {};
+  }
+
+  const chapter = getChapter(subject.slug, chapterParam);
+
+  if (!chapter) {
+    return {};
+  }
+
+  return {
+    title: `Chapter ${chapter.number}: ${chapter.title} | ${subject.name} | CS Compass`,
+    description: `Study Chapter ${chapter.number} — ${chapter.title} in ${subject.name}. Explore structured Computer Science learning materials on CS Compass.`,
+    alternates: {
+      canonical: `/subjects/${subject.slug}/${getChapterSlug(chapter)}`,
+    },
+  };
+}
+
 export default async function SubjectChapterPage({
   params,
 }: ChapterPageProps) {
@@ -74,21 +100,35 @@ export default async function SubjectChapterPage({
   if (!chapter) {
     notFound();
   }
-  const roadmapContent =
-    subject.slug === "computer-science-fundamentals" &&
-    String(chapter.number) === "0"
-      ? await readFile(
-          path.join(
+
+  const isChapterZero = String(chapter.number) === "0";
+
+  const roadmapPath =
+    isChapterZero &&
+    subject.slug === "computer-science-fundamentals"
+      ? path.join(
+          process.cwd(),
+          "src",
+          "content",
+          "guides",
+          "computer-science-fundamentals",
+          "an-outline-of-our-study.md",
+        )
+      : isChapterZero &&
+          subject.slug === "web-technologies"
+        ? path.join(
             process.cwd(),
             "src",
             "content",
             "guides",
-            "computer-science-fundamentals",
+            "web-technologies",
             "an-outline-of-our-study.md",
-          ),
-          "utf8",
-        )
-      : null;
+          )
+        : null;
+
+  const roadmapContent = roadmapPath
+    ? await readFile(roadmapPath, "utf8")
+    : null;
 
   return (
     <main className="min-h-screen bg-white">
@@ -135,13 +175,13 @@ export default async function SubjectChapterPage({
       </section>
 
       <section className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
-        {subject.slug === "computer-science-fundamentals" &&
-          String(chapter.number) === "0" &&
-          roadmapContent && (
-            <div className="mb-12">
-              <MarkdownMasterNote content={roadmapContent} />
-            </div>
-          )}
+
+        {isChapterZero && roadmapContent && (
+          <div className="mb-12">
+            <MarkdownMasterNote content={roadmapContent} />
+          </div>
+        )}
+
 
 {subject.slug === "database-management-systems" &&
   String(chapter.number) === "7" && (
@@ -189,8 +229,8 @@ export default async function SubjectChapterPage({
         Revise Chapter 7 →
       </p>
     </Link>
-  </div>
-)}
+          </div>
+        )}
 
         {chapter.sections.length > 0 ? (
           <>

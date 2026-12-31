@@ -1,4 +1,6 @@
+
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -8,8 +10,6 @@ import {
   subjects,
   getSubjectBySlug,
 } from "@/components/subjects/subject-data";
-
-
 
 import {
   getChapterSlug,
@@ -30,8 +30,6 @@ type SectionPageProps = {
     section: string;
   }>;
 };
-
-
 
 function getChapter(
   subjectSlug: string,
@@ -69,6 +67,42 @@ export function generateStaticParams() {
       })),
     );
   });
+}
+
+export async function generateMetadata({
+  params,
+}: SectionPageProps): Promise<Metadata> {
+  const {
+    slug,
+    chapter: chapterParam,
+    section: sectionParam,
+  } = await params;
+
+  const subject = getSubjectBySlug(slug);
+
+  if (!subject) {
+    return {};
+  }
+
+  const chapter = getChapter(subject.slug, chapterParam);
+
+  if (!chapter) {
+    return {};
+  }
+
+  const section = getSection(chapter, sectionParam);
+
+  if (!section) {
+    return {};
+  }
+
+  return {
+    title: `${section.number}: ${section.title} | ${subject.name} | CS Compass`,
+    description: `Study ${section.number} — ${section.title} in ${subject.name}. Explore structured Computer Science learning materials and master notes on CS Compass.`,
+    alternates: {
+      canonical: `/subjects/${subject.slug}/${getChapterSlug(chapter)}/${getSectionSlug(section)}`,
+    },
+  };
 }
 
 export default async function SubjectSectionPage({
@@ -158,40 +192,100 @@ export default async function SubjectSectionPage({
       })
     : null;
 
-  // Keep the existing roadmap separate from regular Master Notes.
+  // Chapter 0 guide content.
+  // All six Web Technologies sections use the same approved guide.
   const isCsfRoadmap =
     slug === "computer-science-fundamentals" &&
     String(chapter.number) === "0" &&
     String(section.number) === "0.1" &&
     section.title === "An Outline of Our Study";
 
-  const roadmapContent = isCsfRoadmap
-    ? await readFile(
-        path.join(
+  const isWebTechnologiesRoadmap =
+    slug === "web-technologies" &&
+    String(chapter.number) === "0";
+
+  const isChapterZeroRoadmap =
+    isCsfRoadmap || isWebTechnologiesRoadmap;
+
+  const roadmapPath = isCsfRoadmap
+    ? path.join(
+        process.cwd(),
+        "src",
+        "content",
+        "guides",
+        "computer-science-fundamentals",
+        "an-outline-of-our-study.md",
+      )
+    : isWebTechnologiesRoadmap
+      ? path.join(
           process.cwd(),
           "src",
           "content",
           "guides",
-          "computer-science-fundamentals",
+          "web-technologies",
           "an-outline-of-our-study.md",
-        ),
-        "utf8",
-      )
+        )
+      : null;
+
+  const guideContent = roadmapPath
+    ? await readFile(roadmapPath, "utf8")
     : null;
 
+  let roadmapContent: string | null = guideContent;
+
+  if (isWebTechnologiesRoadmap && guideContent) {
+    const guideLines = guideContent.split(/\r?\n/);
+
+    const escapedSectionNumber = String(section.number).replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&",
+    );
+
+    const sectionHeadingIndex = guideLines.findIndex((line) =>
+      new RegExp(
+        `^##\\s+${escapedSectionNumber}(?:\\s|$)`,
+      ).test(line),
+    );
+
+    if (sectionHeadingIndex === -1) {
+      throw new Error(
+        `Chapter 0 guide heading not found for section ${section.number}`,
+      );
+    }
+
+    const nextSectionHeadingIndex = guideLines.findIndex(
+      (line, index) =>
+        index > sectionHeadingIndex &&
+        /^##\s+0\.\d+\b/.test(line),
+    );
+
+    const sectionEndIndex =
+      nextSectionHeadingIndex === -1
+        ? guideLines.length
+        : nextSectionHeadingIndex;
+
+    roadmapContent = guideLines
+      .slice(sectionHeadingIndex, sectionEndIndex)
+      .join("\n")
+      .trim();
+  }
+
   const isMasterNoteActivity =
-    Boolean(masterNoteContent) && !isCsfRoadmap;
+    Boolean(masterNoteContent) && !isChapterZeroRoadmap;
 
   const sectionActivity = {
     id: isMasterNoteActivity
       ? `master-note:${subject.slug}:${section.id}`
       : `section:${subject.slug}:${chapterParam}:${sectionParam}`,
-    type: isMasterNoteActivity ? ("master-note" as const) : ("section" as const),
+    type: isMasterNoteActivity
+      ? ("master-note" as const)
+      : ("section" as const),
     title: isMasterNoteActivity
       ? `${subject.name} — ${section.title}`
       : `${subject.name} — Section ${section.number}: ${section.title}`,
     href: `/subjects/${subject.slug}/${chapterParam}/${sectionParam}`,
   };
+
   // Keep the existing Related Concepts selection for CSF01-T01.
   const relatedConceptNumbers = ["1.2", "1.5", "1.6"];
 
@@ -243,7 +337,8 @@ export default async function SubjectSectionPage({
 
   return (
     <main className="min-h-screen bg-white">
-     <LearningActivityTracker activity={sectionActivity} />
+      <LearningActivityTracker activity={sectionActivity} />
+
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
           <Breadcrumb
@@ -285,80 +380,81 @@ export default async function SubjectSectionPage({
 
       <section className="mx-auto max-w-7xl px-6 py-14 lg:px-8">
         {readingGroups.length > 0 ? (
-  <section
-    aria-labelledby="reading-groups-heading"
-    className="mb-12"
-  >
-    <div className="mb-6">
-      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">
-        Detailed Master Index
-      </p>
-
-      <h2
-        id="reading-groups-heading"
-        className="mt-2 text-2xl font-bold tracking-tight text-slate-950"
-      >
-        Reading groups and source mapping
-      </h2>
-
-      <p className="mt-3 max-w-3xl leading-7 text-slate-600">
-        This consolidated reading unit is organized into the
-        reading groups below. Coverage and source references
-        are reproduced from the approved DAA Consolidated
-        Master Index.
-      </p>
-    </div>
-
-    <div className="space-y-4">
-      {readingGroups.map((group, index) => (
-        <article
-          key={`${group.groupNumber ?? index + 1}-${group.name}`}
-          className="rounded-2xl border border-slate-200 bg-white p-6"
-        >
-          <div className="flex flex-wrap items-start gap-3">
-            <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-blue-50 px-2 text-sm font-bold text-blue-700">
-              {group.groupNumber ?? index + 1}
-            </span>
-
-            <h3 className="pt-1 text-lg font-semibold leading-7 text-slate-950">
-              {group.name}
-            </h3>
-          </div>
-
-          <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                Subtopics / Coverage
+          <section
+            aria-labelledby="reading-groups-heading"
+            className="mb-12"
+          >
+            <div className="mb-6">
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">
+                Detailed Master Index
               </p>
 
-              <p className="mt-2 text-sm leading-7 text-slate-700">
-                {group.coverage}
+              <h2
+                id="reading-groups-heading"
+                className="mt-2 text-2xl font-bold tracking-tight text-slate-950"
+              >
+                Reading groups and source mapping
+              </h2>
+
+              <p className="mt-3 max-w-3xl leading-7 text-slate-600">
+                This consolidated reading unit is organized into the
+                reading groups below. Coverage and source references
+                are reproduced from the approved DAA Consolidated
+                Master Index.
               </p>
             </div>
 
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                Source Mapping
-              </p>
+            <div className="space-y-4">
+              {readingGroups.map((group, index) => (
+                <article
+                  key={`${group.groupNumber ?? index + 1}-${group.name}`}
+                  className="rounded-2xl border border-slate-200 bg-white p-6"
+                >
+                  <div className="flex flex-wrap items-start gap-3">
+                    <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-blue-50 px-2 text-sm font-bold text-blue-700">
+                      {group.groupNumber ?? index + 1}
+                    </span>
 
-              <p className="mt-2 text-sm leading-7 text-slate-700">
-                {group.sourceMapping}
-              </p>
+                    <h3 className="pt-1 text-lg font-semibold leading-7 text-slate-950">
+                      {group.name}
+                    </h3>
+                  </div>
+
+                  <div className="mt-4 grid gap-4 border-t border-slate-100 pt-4 md:grid-cols-2">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                        Subtopics / Coverage
+                      </p>
+
+                      <p className="mt-2 text-sm leading-7 text-slate-700">
+                        {group.coverage}
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
+                        Source Mapping
+                      </p>
+
+                      <p className="mt-2 text-sm leading-7 text-slate-700">
+                        {group.sourceMapping}
+                      </p>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
-          </div>
-        </article>
-      ))}
-    </div>
 
-    {slug === "design-analysis-of-algorithms" ? (
-      <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
-        Source audit status: Pending. The mappings shown here
-        are the approved index mappings and have not yet been
-        certified by the detailed source audit.
-      </p>
-    ) : null}
-  </section>
-) : null}
+            {slug === "design-analysis-of-algorithms" ? (
+              <p className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+                Source audit status: Pending. The mappings shown here
+                are the approved index mappings and have not yet been
+                certified by the detailed source audit.
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
         {/* Subsection index: only renders when subsection data exists. */}
         {subsections.length > 0 ? (
           <section
